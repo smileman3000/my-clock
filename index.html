@@ -1,0 +1,2319 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>큰 글씨 달력 · 시계 · 세계도시 · 타이머 · 알람</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Malgun Gothic", "맑은 고딕", "Apple SD Gothic Neo", sans-serif;
+            background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 50%, #dcfce7 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            padding: 16px;
+            color: #1e293b;
+        }
+
+        .widget-card {
+            width: 100%;
+            max-width: 820px;
+            background-color: #f6fef9;
+            border: 2px solid #a7f3d0;
+            border-radius: 22px;
+            box-shadow: 0 12px 32px rgba(6, 95, 70, 0.08);
+            padding: 18px 20px 22px;
+            position: relative;
+        }
+
+        /* 상단 도시 선택 바 */
+        .city-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+            padding-bottom: 14px;
+            margin-bottom: 14px;
+            border-bottom: 1.5px solid #d1fae5;
+            padding-right: 42px;
+        }
+
+        .city-buttons {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .city-btn {
+            border: 1.5px solid #a7f3d0;
+            background-color: #ffffff;
+            color: #065f46;
+            font-size: 15px;
+            font-weight: 800;
+            padding: 7px 16px;
+            border-radius: 999px;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .city-btn:hover {
+            background-color: #ecfdf5;
+            border-color: #10b981;
+        }
+
+        .city-btn.active {
+            background-color: #059669;
+            border-color: #059669;
+            color: #ffffff;
+            box-shadow: 0 3px 10px rgba(5, 150, 105, 0.25);
+        }
+
+        .city-badge-info {
+            font-size: 13px;
+            font-weight: 700;
+            color: #047857;
+            background-color: #d1fae5;
+            padding: 5px 12px;
+            border-radius: 999px;
+        }
+
+        /* 우측 상단 설정 톱니바퀴 */
+        .settings-btn {
+            position: absolute;
+            top: 16px;
+            right: 16px;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border: 1.5px solid #a7f3d0;
+            background: #ffffff;
+            color: #475569;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            z-index: 20;
+        }
+
+        .settings-btn:hover {
+            background-color: #ecfdf5;
+            color: #059669;
+        }
+
+        .settings-popover {
+            position: absolute;
+            top: 56px;
+            right: 16px;
+            width: 245px;
+            background: #ffffff;
+            border: 1.5px solid #a7f3d0;
+            border-radius: 16px;
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.12);
+            padding: 14px;
+            z-index: 50;
+            display: none;
+        }
+
+        .settings-popover.open {
+            display: block;
+        }
+
+        .setting-row {
+            margin-bottom: 12px;
+        }
+
+        .setting-row:last-child {
+            margin-bottom: 0;
+        }
+
+        .setting-label {
+            font-size: 12px;
+            font-weight: 700;
+            color: #64748b;
+            margin-bottom: 6px;
+            display: block;
+        }
+
+        .setting-toggle-group {
+            display: flex;
+            gap: 6px;
+        }
+
+        .setting-opt {
+            flex: 1;
+            padding: 6px 4px;
+            font-size: 12px;
+            font-weight: 700;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            background: #f8fafc;
+            color: #334155;
+            cursor: pointer;
+        }
+
+        .setting-opt.active {
+            background: #059669;
+            color: #ffffff;
+            border-color: #059669;
+        }
+
+        /* 달력 + 시계 메인 2단 그리드 */
+        .main-top-grid {
+            display: grid;
+            grid-template-columns: 1.05fr 1fr;
+            gap: 18px;
+            align-items: stretch;
+        }
+
+        @media (max-width: 720px) {
+            .main-top-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* 왼쪽 달력 영역 */
+        .calendar-box {
+            background: #ffffff;
+            border: 1.5px solid #d1fae5;
+            border-radius: 18px;
+            padding: 14px 16px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .cal-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            position: relative;
+        }
+
+        .cal-nav-btn {
+            width: 34px;
+            height: 34px;
+            border-radius: 10px;
+            border: 1px solid #d1fae5;
+            background: #f0fdf4;
+            color: #065f46;
+            font-size: 14px;
+            font-weight: 800;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .cal-nav-btn:hover {
+            background: #d1fae5;
+        }
+
+        .cal-title-wrap {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .cal-month-title {
+            font-size: 21px;
+            font-weight: 800;
+            color: #0f172a;
+            letter-spacing: -0.02em;
+        }
+
+        .cal-today-btn {
+            font-size: 12px;
+            font-weight: 800;
+            padding: 3px 9px;
+            border-radius: 999px;
+            border: 1px solid #3b82f6;
+            background: #eff6ff;
+            color: #1d4ed8;
+            cursor: pointer;
+            display: none;
+        }
+
+        .cal-today-btn.visible {
+            display: inline-block;
+        }
+
+        .cal-weekdays {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            text-align: center;
+            padding-bottom: 6px;
+            border-bottom: 1px solid #e2e8f0;
+            margin-bottom: 6px;
+        }
+
+        .cal-weekday {
+            font-size: 14px;
+            font-weight: 800;
+            color: #475569;
+        }
+
+        .cal-weekday.sat {
+            color: #2563eb;
+        }
+
+        .cal-weekday.sun {
+            color: #dc2626;
+        }
+
+        .cal-days {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 3px;
+            text-align: center;
+        }
+
+        .cal-day {
+            aspect-ratio: 1 / 0.88;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            font-weight: 700;
+            border-radius: 10px;
+            color: #1e293b;
+            user-select: none;
+        }
+
+        .cal-day.other-month {
+            color: #cbd5e1;
+            font-weight: 500;
+        }
+
+        .cal-day.sat:not(.other-month) {
+            color: #2563eb;
+        }
+
+        .cal-day.sun:not(.other-month) {
+            color: #dc2626;
+        }
+
+        .cal-day.today {
+            background-color: #dbeafe;
+            color: #1d4ed8 !important;
+            font-weight: 900;
+            box-shadow: inset 0 0 0 2px #60a5fa;
+        }
+
+        /* 오른쪽 아날로그 + 디지털 시계 + 날짜 + 요일 영역 */
+        .clock-box {
+            background: #ffffff;
+            border: 1.5px solid #d1fae5;
+            border-radius: 18px;
+            padding: 14px 16px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+        }
+
+        .analog-clock {
+            width: 152px;
+            height: 152px;
+            margin-bottom: 10px;
+        }
+
+        .digital-time {
+            font-size: 32px;
+            font-weight: 900;
+            color: #0f172a;
+            letter-spacing: -0.02em;
+            line-height: 1.15;
+            margin-bottom: 6px;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .digital-date {
+            font-size: 22px;
+            font-weight: 800;
+            color: #1e293b;
+            margin-bottom: 8px;
+            letter-spacing: -0.01em;
+        }
+
+        .weekday-badge {
+            display: inline-block;
+            font-size: 28px;
+            font-weight: 900;
+            padding: 5px 24px;
+            border-radius: 14px;
+            letter-spacing: 0.04em;
+            background-color: #f1f5f9;
+            color: #1e293b;
+        }
+
+        .weekday-badge.sat {
+            background-color: #dbeafe;
+            color: #1d4ed8;
+        }
+
+        .weekday-badge.sun {
+            background-color: #fee2e2;
+            color: #dc2626;
+        }
+
+        /* 글자 크기 설정 오버라이드 */
+        .widget-card.size-lg .cal-day { font-size: 20px; }
+        .widget-card.size-lg .digital-time { font-size: 36px; }
+        .widget-card.size-lg .digital-date { font-size: 25px; }
+        .widget-card.size-lg .weekday-badge { font-size: 32px; }
+
+        .widget-card.size-sm .cal-day { font-size: 16px; }
+        .widget-card.size-sm .digital-time { font-size: 28px; }
+        .widget-card.size-sm .digital-date { font-size: 19px; }
+        .widget-card.size-sm .weekday-badge { font-size: 24px; }
+
+        /* 알람 울림 배너 (달력·시계 바로 아래) */
+        .ringing-banner {
+            display: none;
+            margin-top: 14px;
+            padding: 14px 18px;
+            background: #fef2f2;
+            border: 2px solid #ef4444;
+            border-radius: 16px;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .ringing-banner.active {
+            display: flex;
+        }
+
+        .ringing-text {
+            font-size: 20px;
+            font-weight: 900;
+            color: #b91c1c;
+        }
+
+        .ringing-stop-btn {
+            background: #dc2626;
+            color: #ffffff;
+            border: none;
+            border-radius: 12px;
+            padding: 10px 22px;
+            font-size: 16px;
+            font-weight: 900;
+            cursor: pointer;
+        }
+
+        /* 날씨 영역 */
+        .weather-box {
+            margin-top: 14px;
+            background: #ffffff;
+            border: 1.5px solid #d1fae5;
+            border-radius: 18px;
+            padding: 12px 16px;
+        }
+
+        .weather-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 10px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid #ecfdf5;
+        }
+
+        .weather-current {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .weather-city-name {
+            font-size: 16px;
+            font-weight: 800;
+            color: #065f46;
+        }
+
+        .weather-temp-now {
+            font-size: 22px;
+            font-weight: 900;
+            color: #0f172a;
+        }
+
+        .weather-desc {
+            font-size: 14px;
+            font-weight: 700;
+            color: #475569;
+        }
+
+        .weather-refresh-btn {
+            border: 1px solid #a7f3d0;
+            background: #f0fdf4;
+            color: #047857;
+            font-size: 12px;
+            font-weight: 700;
+            padding: 4px 10px;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        .weather-forecast-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 6px;
+        }
+
+        @media (max-width: 600px) {
+            .weather-forecast-grid {
+                grid-template-columns: repeat(4, 1fr);
+            }
+        }
+
+        .forecast-card {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 7px 4px;
+            text-align: center;
+        }
+
+        .forecast-card.today-card {
+            background: #f0fdf4;
+            border-color: #6ee7b7;
+        }
+
+        .fc-day {
+            font-size: 14px;
+            font-weight: 800;
+            margin-bottom: 3px;
+            color: #334155;
+        }
+
+        .fc-day.sat { color: #2563eb; }
+        .fc-day.sun { color: #dc2626; }
+
+        .fc-icon {
+            font-size: 20px;
+            line-height: 1.2;
+            margin-bottom: 3px;
+        }
+
+        .fc-temps {
+            font-size: 13px;
+            font-weight: 800;
+        }
+
+        .fc-max { color: #dc2626; }
+        .fc-min { color: #2563eb; }
+
+        /* 하단 1 타이머 / 2 알람 전환 탭 버튼 */
+        .mode-switch-bar {
+            margin-top: 16px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .mode-tab-btn {
+            padding: 12px 16px;
+            font-size: 18px;
+            font-weight: 900;
+            border-radius: 14px;
+            border: 2px solid #a7f3d0;
+            background: #ffffff;
+            color: #065f46;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .mode-tab-btn:hover {
+            background: #ecfdf5;
+        }
+
+        .mode-tab-btn.active {
+            background: #059669;
+            border-color: #059669;
+            color: #ffffff;
+            box-shadow: 0 4px 12px rgba(5, 150, 105, 0.25);
+        }
+
+        /* 탭 패널 공통 */
+        .tool-panel {
+            margin-top: 14px;
+            background: #ffffff;
+            border: 1.5px solid #d1fae5;
+            border-radius: 18px;
+            padding: 16px;
+            display: none;
+        }
+
+        .tool-panel.active {
+            display: block;
+        }
+
+        /* 1. 타이머 프리셋 14개 (30초, 1분, 5~60분) */
+        .preset-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 8px;
+            margin-bottom: 14px;
+        }
+
+        @media (max-width: 640px) {
+            .preset-grid {
+                grid-template-columns: repeat(4, 1fr);
+            }
+        }
+
+        .preset-btn {
+            background: #ffffff;
+            border: 1.5px solid #e2e8f0;
+            border-radius: 14px;
+            padding: 8px 4px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .preset-btn:hover {
+            border-color: #60a5fa;
+            background: #eff6ff;
+        }
+
+        .preset-btn.active {
+            border-color: #2563eb;
+            background: #eff6ff;
+            box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.2);
+        }
+
+        /* 타이머 입력 + 시작/정지/새로시작 줄 */
+        .timer-controls-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            padding: 10px;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 14px;
+            margin-bottom: 10px;
+        }
+
+        .time-input-pill {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            background: #ffffff;
+            border: 1.5px solid #cbd5e1;
+            border-radius: 12px;
+            padding: 6px 10px;
+        }
+
+        .time-input-pill input {
+            width: 44px;
+            border: none;
+            outline: none;
+            font-size: 20px;
+            font-weight: 900;
+            text-align: center;
+            color: #0f172a;
+        }
+
+        .time-input-pill span {
+            font-size: 14px;
+            font-weight: 700;
+            color: #475569;
+        }
+
+        .t-btn-start-big {
+            background: #2563eb;
+            color: #ffffff;
+            border: none;
+            border-radius: 12px;
+            padding: 10px 26px;
+            font-size: 20px;
+            font-weight: 900;
+            cursor: pointer;
+            box-shadow: 0 4px 10px rgba(37, 99, 235, 0.25);
+        }
+
+        .t-btn-start-big:hover {
+            background: #1d4ed8;
+        }
+
+        .t-btn-pause {
+            background: #fef3c7;
+            color: #92400e;
+            border: 1.5px solid #fcd34d;
+            border-radius: 12px;
+            padding: 10px 16px;
+            font-size: 16px;
+            font-weight: 800;
+            cursor: pointer;
+        }
+
+        .t-btn-reset {
+            background: #f1f5f9;
+            color: #334155;
+            border: 1.5px solid #cbd5e1;
+            border-radius: 12px;
+            padding: 10px 16px;
+            font-size: 16px;
+            font-weight: 800;
+            cursor: pointer;
+        }
+
+        /* 종료 알림음 체크 토글 및 선택/저장 바 */
+        .sound-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+            padding: 10px 12px;
+            background: #f8fafc;
+            border: 1.5px solid #e2e8f0;
+            border-radius: 14px;
+            margin-bottom: 12px;
+        }
+
+        .sound-check-toggle {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 7px 14px;
+            border-radius: 10px;
+            border: 1.5px solid #3b82f6;
+            background: #eff6ff;
+            color: #1d4ed8;
+            font-size: 15px;
+            font-weight: 800;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .sound-check-toggle.unchecked {
+            border-color: #cbd5e1;
+            background: #f1f5f9;
+            color: #64748b;
+        }
+
+        .check-box-icon {
+            width: 20px;
+            height: 20px;
+            border-radius: 6px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            font-weight: 900;
+            background: #2563eb;
+            color: #ffffff;
+        }
+
+        .sound-check-toggle.unchecked .check-box-icon {
+            background: #cbd5e1;
+            color: transparent;
+        }
+
+        .sound-actions {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .sound-select {
+            padding: 7px 10px;
+            border-radius: 10px;
+            border: 1.5px solid #cbd5e1;
+            background: #ffffff;
+            font-size: 14px;
+            font-weight: 700;
+            color: #1e293b;
+        }
+
+        .sound-mini-btn {
+            padding: 7px 11px;
+            border-radius: 10px;
+            border: 1.5px solid #cbd5e1;
+            background: #ffffff;
+            font-size: 13px;
+            font-weight: 800;
+            color: #334155;
+            cursor: pointer;
+        }
+
+        .sound-mini-btn:hover {
+            background: #f1f5f9;
+        }
+
+        .sound-mini-btn.add-btn {
+            border-color: #93c5fd;
+            background: #eff6ff;
+            color: #1d4ed8;
+        }
+
+        .sound-mini-btn.save-btn {
+            border-color: #6ee7b7;
+            background: #ecfdf5;
+            color: #047857;
+        }
+
+        /* 왼쪽->오른쪽 작업 게이지 바 + 남은 시간 */
+        .progress-card {
+            background: #f0fdf4;
+            border: 1.5px solid #86efac;
+            border-radius: 14px;
+            padding: 12px 16px;
+            margin-bottom: 10px;
+        }
+
+        .progress-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 8px;
+        }
+
+        .progress-target-label {
+            font-size: 20px;
+            font-weight: 900;
+            color: #0f172a;
+        }
+
+        .progress-pct-label {
+            font-size: 20px;
+            font-weight: 900;
+            color: #dc2626;
+        }
+
+        .progress-pct-label.done {
+            color: #059669;
+        }
+
+        .progress-track {
+            width: 100%;
+            height: 18px;
+            background: #dcfce7;
+            border: 1px solid #86efac;
+            border-radius: 999px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #ef4444, #dc2626);
+            border-radius: 999px;
+            transition: width 0.25s linear;
+        }
+
+        .progress-fill.done {
+            background: linear-gradient(90deg, #10b981, #059669);
+        }
+
+        .remaining-time-banner {
+            text-align: center;
+            font-size: 26px;
+            font-weight: 900;
+            color: #0f172a;
+            margin: 10px 0 14px;
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* 빨간 부채꼴 비주얼 타임 타이머 다이얼 */
+        .visual-timer-wrap {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .visual-timer-bezel {
+            width: 220px;
+            height: 220px;
+            background: #1e3a4c;
+            border-radius: 36px;
+            padding: 14px;
+            box-shadow: 0 10px 24px rgba(15, 23, 42, 0.18);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .visual-timer-face {
+            width: 100%;
+            height: 100%;
+            background: #f8fafc;
+            border-radius: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* 2. 날짜·시간 알람 패널 */
+        .alarm-form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+            gap: 12px;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 14px;
+            padding: 14px;
+            margin-bottom: 12px;
+        }
+
+        .alarm-field {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .alarm-field label {
+            font-size: 13px;
+            font-weight: 800;
+            color: #475569;
+        }
+
+        .alarm-field input,
+        .alarm-field select {
+            padding: 8px 10px;
+            border-radius: 10px;
+            border: 1.5px solid #cbd5e1;
+            font-size: 15px;
+            font-weight: 700;
+            color: #0f172a;
+            background: #ffffff;
+        }
+
+        .alarm-time-inputs {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .alarm-time-inputs select.ampm-select {
+            padding: 8px 10px;
+            font-weight: 900;
+            color: #1d4ed8;
+            background-color: #eff6ff;
+            border-color: #93c5fd;
+        }
+
+        .alarm-time-inputs input {
+            width: 58px;
+            text-align: center;
+        }
+
+        .alarm-sound-controls {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .alarm-sound-controls select {
+            flex: 1;
+            min-width: 140px;
+        }
+
+        .alarm-save-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+
+        .alarm-everyday-label {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 14px;
+            font-weight: 800;
+            color: #334155;
+            cursor: pointer;
+        }
+
+        .alarm-save-btn {
+            background: #059669;
+            color: #ffffff;
+            border: none;
+            border-radius: 12px;
+            padding: 10px 22px;
+            font-size: 16px;
+            font-weight: 900;
+            cursor: pointer;
+            box-shadow: 0 4px 10px rgba(5, 150, 105, 0.25);
+        }
+
+        .alarm-save-btn:hover {
+            background: #047857;
+        }
+
+        .toast-msg {
+            font-size: 13px;
+            font-weight: 800;
+            color: #059669;
+            display: none;
+        }
+
+        .toast-msg.show {
+            display: inline-block;
+        }
+
+        .alarm-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .alarm-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+            padding: 10px 14px;
+            background: #f8fafc;
+            border: 1.5px solid #e2e8f0;
+            border-radius: 12px;
+        }
+
+        .alarm-item-info {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .alarm-item-time {
+            font-size: 19px;
+            font-weight: 900;
+            color: #0f172a;
+        }
+
+        .alarm-item-meta {
+            font-size: 13px;
+            font-weight: 700;
+            color: #475569;
+        }
+
+        .alarm-item-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .alarm-toggle-btn {
+            padding: 6px 12px;
+            border-radius: 999px;
+            border: none;
+            font-size: 13px;
+            font-weight: 800;
+            cursor: pointer;
+        }
+
+        .alarm-toggle-btn.on {
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        .alarm-toggle-btn.off {
+            background: #e2e8f0;
+            color: #64748b;
+        }
+
+        .alarm-del-btn {
+            padding: 6px 10px;
+            border-radius: 8px;
+            border: 1px solid #fecaca;
+            background: #fef2f2;
+            color: #dc2626;
+            font-size: 13px;
+            font-weight: 800;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <div class="widget-card" id="widgetCard">
+        <!-- 설정 톱니바퀴 -->
+        <button class="settings-btn" id="settingsBtn" title="설정" aria-label="설정">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="3"></circle>
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            </svg>
+        </button>
+
+        <!-- 설정 팝오버 -->
+        <div class="settings-popover" id="settingsPopover">
+            <div class="setting-row">
+                <span class="setting-label">시간 표시 형식</span>
+                <div class="setting-toggle-group">
+                    <button class="setting-opt active" data-setting="hour24" data-val="false">12시간 (오전/오후)</button>
+                    <button class="setting-opt" data-setting="hour24" data-val="true">24시간</button>
+                </div>
+            </div>
+            <div class="setting-row">
+                <span class="setting-label">달력 시작 요일</span>
+                <div class="setting-toggle-group">
+                    <button class="setting-opt active" data-setting="startSun" data-val="true">일요일 시작</button>
+                    <button class="setting-opt" data-setting="startSun" data-val="false">월요일 시작</button>
+                </div>
+            </div>
+            <div class="setting-row">
+                <span class="setting-label">글씨 크기</span>
+                <div class="setting-toggle-group">
+                    <button class="setting-opt" data-setting="fontSize" data-val="sm">작게</button>
+                    <button class="setting-opt active" data-setting="fontSize" data-val="md">보통</button>
+                    <button class="setting-opt" data-setting="fontSize" data-val="lg">크게</button>
+                </div>
+            </div>
+            <div class="setting-row">
+                <span class="setting-label">기온 단위</span>
+                <div class="setting-toggle-group">
+                    <button class="setting-opt active" data-setting="tempUnit" data-val="F">화씨 (°F)</button>
+                    <button class="setting-opt" data-setting="tempUnit" data-val="C">섭씨 (°C)</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 지역 선택 버튼 (LA 기본값, 뉴욕, 라스베가스, 서울) -->
+        <div class="city-bar">
+            <div class="city-buttons" id="cityButtons">
+                <button class="city-btn active" data-city="LA">LA</button>
+                <button class="city-btn" data-city="NY">뉴욕</button>
+                <button class="city-btn" data-city="LV">라스베가스</button>
+                <button class="city-btn" data-city="SEOUL">서울</button>
+            </div>
+            <div class="city-badge-info" id="cityTimezoneBadge">로스앤젤레스 · America/Los_Angeles</div>
+        </div>
+
+        <!-- 달력 + 시계 메인 2단 그리드 -->
+        <div class="main-top-grid">
+            <!-- 왼쪽 달력 -->
+            <div class="calendar-box">
+                <div class="cal-header">
+                    <button class="cal-nav-btn" id="prevMonthBtn" title="이전 달">◀</button>
+                    <div class="cal-title-wrap">
+                        <div class="cal-month-title" id="calMonthTitle">2026년 12월</div>
+                        <button class="cal-today-btn" id="calTodayBtn">오늘</button>
+                    </div>
+                    <button class="cal-nav-btn" id="nextMonthBtn" title="다음 달">▶</button>
+                </div>
+                <div class="cal-weekdays" id="calWeekdays"></div>
+                <div class="cal-days" id="calDays"></div>
+            </div>
+
+            <!-- 오른쪽 아날로그 시계 + 디지털 시간 + 년월일 + 큰 요일 -->
+            <div class="clock-box">
+                <svg class="analog-clock" viewBox="0 0 200 200" id="analogClockSvg">
+                    <circle cx="100" cy="100" r="94" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"></circle>
+                    <g id="clockTicks"></g>
+                    <line id="hourHand" x1="100" y1="100" x2="100" y2="54" stroke="#1e293b" stroke-width="6" stroke-linecap="round"></line>
+                    <line id="minuteHand" x1="100" y1="100" x2="100" y2="30" stroke="#334155" stroke-width="4" stroke-linecap="round"></line>
+                    <line id="secondHand" x1="100" y1="108" x2="100" y2="24" stroke="#dc2626" stroke-width="2" stroke-linecap="round"></line>
+                    <circle cx="100" cy="100" r="5" fill="#1e293b"></circle>
+                </svg>
+
+                <div class="digital-time" id="digitalTime">오후 3:14:52</div>
+                <div class="digital-date" id="digitalDate">2026년 12월 6일</div>
+                <div class="weekday-badge sun" id="weekdayBadge">일요일</div>
+            </div>
+        </div>
+
+        <!-- 달력·시계 바로 아래 알람 울림 배너 -->
+        <div class="ringing-banner" id="ringingBanner">
+            <div class="ringing-text" id="ringingText">⏰ 알람 시간입니다!</div>
+            <button class="ringing-stop-btn" id="ringingStopBtn">알람 끄기</button>
+        </div>
+
+        <!-- 선택 지역 현재 기온 및 1주일 일기예보 -->
+        <div class="weather-box">
+            <div class="weather-header">
+                <div class="weather-current">
+                    <span class="weather-city-name" id="weatherCityName">📍 로스앤젤레스 (LA)</span>
+                    <span class="weather-temp-now" id="weatherTempNow">--°F</span>
+                    <span class="weather-desc" id="weatherDesc">날씨 불러오는 중...</span>
+                </div>
+                <button class="weather-refresh-btn" id="weatherRefreshBtn">↻ 새로고침</button>
+            </div>
+            <div class="weather-forecast-grid" id="weatherForecastGrid"></div>
+        </div>
+
+        <!-- 1 타이머 / 2 알람 선택 버튼 -->
+        <div class="mode-switch-bar">
+            <button class="mode-tab-btn active" id="tabTimerBtn">1 타이머</button>
+            <button class="mode-tab-btn" id="tabAlarmBtn">2 알람 (날짜 · 시간)</button>
+        </div>
+
+        <!-- 공유 외부 오디오 파일 선택 입력 -->
+        <input type="file" id="customAudioInput" accept="audio/*" style="display:none;" />
+
+        <!-- 1 타이머 패널 -->
+        <div class="tool-panel active" id="panelTimer">
+            <!-- 30초, 1분, 5~60분 원형 버튼 14개 -->
+            <div class="preset-grid" id="presetGrid"></div>
+
+            <!-- 시간 / 분 입력 및 시작 · 정지 · 새로시작 -->
+            <div class="timer-controls-row">
+                <div class="time-input-pill">
+                    <input type="number" id="inputHours" min="0" max="23" value="0" />
+                    <span>시간</span>
+                </div>
+                <div class="time-input-pill">
+                    <input type="number" id="inputMinutes" min="0" max="59" value="5" />
+                    <span>분</span>
+                </div>
+                <button class="t-btn-start-big" id="timerStartBtn">시작</button>
+                <button class="t-btn-pause" id="timerPauseBtn">정지</button>
+                <button class="t-btn-reset" id="timerResetBtn">새로시작</button>
+            </div>
+
+            <!-- 종료 알림음 체크 선택/취소 및 알람음 5가지 선택/외부소리 추가/듣기/저장 바 -->
+            <div class="sound-bar">
+                <button type="button" class="sound-check-toggle" id="soundCheckToggle">
+                    <span class="check-box-icon">✓</span>
+                    <span id="soundCheckLabel">🔔 종료 알림음 선택됨</span>
+                </button>
+                <div class="sound-actions">
+                    <select class="sound-select" id="timerSoundSelect">
+                        <option value="beep">1. 기본 삐-삐-삐 알림음</option>
+                        <option value="chime">2. 부드러운 차임벨</option>
+                        <option value="melody">3. 경쾌한 완료 멜로디</option>
+                        <option value="dingdong">4. 맑은 딩동 벨소리</option>
+                        <option value="morning">5. 아침 기상 멜로디</option>
+                    </select>
+                    <button type="button" class="sound-mini-btn" id="previewSoundBtn">🔊 선택한 소리 듣기</button>
+                    <button type="button" class="sound-mini-btn add-btn" id="addSoundBtn">➕ 외부 소리 추가</button>
+                    <button type="button" class="sound-mini-btn save-btn" id="saveSoundBtn">💾 알림음 저장</button>
+                </div>
+            </div>
+
+            <!-- 왼쪽 -> 오른쪽 진행 게이지 바 -->
+            <div class="progress-card">
+                <div class="progress-top">
+                    <span class="progress-target-label" id="progressTargetLabel">5 min</span>
+                    <span class="progress-pct-label" id="progressPctLabel">작업중 0%</span>
+                </div>
+                <div class="progress-track">
+                    <div class="progress-fill" id="progressFill"></div>
+                </div>
+            </div>
+
+            <!-- 남은 시간 표시 -->
+            <div class="remaining-time-banner" id="remainingTimeBanner">남은 시간 05:00 (0%)</div>
+
+            <!-- 빨간 부채꼴 비주얼 타임 타이머 -->
+            <div class="visual-timer-wrap">
+                <div class="visual-timer-bezel">
+                    <div class="visual-timer-face">
+                        <svg width="176" height="176" viewBox="0 0 200 200" id="visualTimerSvg">
+                            <circle cx="100" cy="100" r="88" fill="#ffffff"></circle>
+                            <path id="timerRedWedge" d="" fill="#dc2626"></path>
+                            <g id="timerDialMarks"></g>
+                            <circle cx="100" cy="100" r="14" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"></circle>
+                            <rect x="97" y="80" width="6" height="22" rx="3" fill="#ffffff" stroke="#94a3b8" stroke-width="1"></rect>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2 날짜·시간 알람 패널 -->
+        <div class="tool-panel" id="panelAlarm">
+            <div class="alarm-form-grid">
+                <div class="alarm-field">
+                    <label for="alarmDateInput">알람 날짜</label>
+                    <input type="date" id="alarmDateInput" />
+                </div>
+                <div class="alarm-field">
+                    <label>알람 시간 (AM/PM · 시 : 분)</label>
+                    <div class="alarm-time-inputs">
+                        <select id="alarmAmPmSelect" class="ampm-select" aria-label="오전 오후 선택">
+                            <option value="AM">AM (오전)</option>
+                            <option value="PM">PM (오후)</option>
+                        </select>
+                        <input type="number" id="alarmHourInput" min="1" max="12" value="8" />
+                        <span>:</span>
+                        <input type="number" id="alarmMinInput" min="0" max="59" value="0" />
+                    </div>
+                </div>
+                <div class="alarm-field">
+                    <label for="alarmLabelInput">알람 메모</label>
+                    <input type="text" id="alarmLabelInput" placeholder="예: 약 복용, 회의 시작" />
+                </div>
+                <div class="alarm-field">
+                    <label for="alarmSoundSelect">알람음 선택 (5가지 + 외부 소리)</label>
+                    <div class="alarm-sound-controls">
+                        <select id="alarmSoundSelect">
+                            <option value="beep">1. 기본 삐-삐-삐 알림음</option>
+                            <option value="chime">2. 부드러운 차임벨</option>
+                            <option value="melody" selected>3. 경쾌한 완료 멜로디</option>
+                            <option value="dingdong">4. 맑은 딩동 벨소리</option>
+                            <option value="morning">5. 아침 기상 멜로디</option>
+                        </select>
+                        <button type="button" class="sound-mini-btn" id="alarmPreviewSoundBtn">🔊 소리 듣기</button>
+                        <button type="button" class="sound-mini-btn add-btn" id="alarmAddSoundBtn">➕ 외부 소리</button>
+                        <button type="button" class="sound-mini-btn save-btn" id="saveDefaultAlarmSoundBtn">💾 기본 알람음 저장</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="alarm-save-row">
+                <label class="alarm-everyday-label">
+                    <input type="checkbox" id="alarmEverydayCheck" />
+                    <span>날짜 무관 매일 반복</span>
+                </label>
+                <div style="display:flex; align-items:center; gap:10px;">
+                    <span class="toast-msg" id="alarmSavedToast">✓ 알람이 저장되었습니다!</span>
+                    <button type="button" class="alarm-save-btn" id="saveAlarmBtn">💾 알람 저장</button>
+                </div>
+            </div>
+
+            <div class="alarm-list" id="alarmList"></div>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            "use strict";
+
+            // 1. 세계 도시 설정 (LA 기본값)
+            var CITIES = {
+                LA: {
+                    name: "로스앤젤레스 (LA)",
+                    badge: "로스앤젤레스 · America/Los_Angeles",
+                    tz: "America/Los_Angeles",
+                    lat: 34.0522,
+                    lon: -118.2437
+                },
+                NY: {
+                    name: "뉴욕 (New York)",
+                    badge: "뉴욕 · America/New_York",
+                    tz: "America/New_York",
+                    lat: 40.7128,
+                    lon: -74.0060
+                },
+                LV: {
+                    name: "라스베가스 (Las Vegas)",
+                    badge: "라스베가스 · America/Los_Angeles",
+                    tz: "America/Los_Angeles",
+                    lat: 36.1699,
+                    lon: -115.1398
+                },
+                SEOUL: {
+                    name: "서울 (Seoul)",
+                    badge: "서울 · Asia/Seoul",
+                    tz: "Asia/Seoul",
+                    lat: 37.5665,
+                    lon: 126.9780
+                }
+            };
+
+            var state = {
+                cityKey: "LA",
+                hour24: false,
+                startSun: true,
+                fontSize: "md",
+                tempUnit: "F",
+                viewYear: null,
+                viewMonth: null,
+                weatherCache: null
+            };
+
+            var WEEKDAY_NAMES = ["일요일", "월요일", "화요일", "수요일", "목요일", "금요일", "토요일"];
+            var WEEKDAY_SHORT_SUN = ["일", "월", "화", "수", "목", "금", "토"];
+            var WEEKDAY_SHORT_MON = ["월", "화", "수", "목", "금", "토", "일"];
+
+            // 선택된 도시의 현재 날짜·시간 파츠 추출
+            function getCityNowParts(cityKey) {
+                var tz = CITIES[cityKey].tz;
+                var now = new Date();
+                var formatter = new Intl.DateTimeFormat("en-US", {
+                    timeZone: tz,
+                    year: "numeric",
+                    month: "numeric",
+                    day: "numeric",
+                    hour: "numeric",
+                    minute: "numeric",
+                    second: "numeric",
+                    hour12: false,
+                    weekday: "short"
+                });
+                var parts = formatter.formatToParts(now);
+                var map = {};
+                for (var i = 0; i < parts.length; i++) {
+                    map[parts[i].type] = parts[i].value;
+                }
+                var hour = parseInt(map.hour, 10);
+                if (hour === 24) hour = 0;
+                var wdMap = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+                return {
+                    year: parseInt(map.year, 10),
+                    month: parseInt(map.month, 10),
+                    day: parseInt(map.day, 10),
+                    hour: hour,
+                    minute: parseInt(map.minute, 10),
+                    second: parseInt(map.second, 10),
+                    weekday: wdMap[map.weekday] !== undefined ? wdMap[map.weekday] : 0
+                };
+            }
+
+            // 아날로그 시계 눈금 생성
+            function buildAnalogTicks() {
+                var g = document.getElementById("clockTicks");
+                if (!g) return;
+                var html = "";
+                for (var i = 0; i < 60; i++) {
+                    var angle = i * 6;
+                    var isMajor = i % 5 === 0;
+                    var y1 = isMajor ? 10 : 13;
+                    var y2 = isMajor ? 20 : 17;
+                    var sw = isMajor ? 2.5 : 1.2;
+                    var col = isMajor ? "#1e293b" : "#94a3b8";
+                    html += '<line x1="100" y1="' + y1 + '" x2="100" y2="' + y2 + '" stroke="' + col + '" stroke-width="' + sw + '" transform="rotate(' + angle + ' 100 100)" />';
+                }
+                g.innerHTML = html;
+            }
+
+            // 시계 업데이트
+            function updateClock() {
+                var p = getCityNowParts(state.cityKey);
+
+                if (state.viewYear === null || state.viewMonth === null) {
+                    state.viewYear = p.year;
+                    state.viewMonth = p.month;
+                    renderCalendar();
+                }
+
+                // 아날로그 바늘
+                var secDeg = p.second * 6;
+                var minDeg = p.minute * 6 + p.second * 0.1;
+                var hourDeg = (p.hour % 12) * 30 + p.minute * 0.5;
+
+                var hHand = document.getElementById("hourHand");
+                var mHand = document.getElementById("minuteHand");
+                var sHand = document.getElementById("secondHand");
+                if (hHand) hHand.setAttribute("transform", "rotate(" + hourDeg + " 100 100)");
+                if (mHand) mHand.setAttribute("transform", "rotate(" + minDeg + " 100 100)");
+                if (sHand) sHand.setAttribute("transform", "rotate(" + secDeg + " 100 100)");
+
+                // 디지털 시간
+                var mm = String(p.minute).padStart(2, "0");
+                var ss = String(p.second).padStart(2, "0");
+                var timeStr = "";
+                if (state.hour24) {
+                    timeStr = String(p.hour).padStart(2, "0") + ":" + mm + ":" + ss;
+                } else {
+                    var ampm = p.hour < 12 ? "오전" : "오후";
+                    var h12 = p.hour % 12;
+                    if (h12 === 0) h12 = 12;
+                    timeStr = ampm + " " + h12 + ":" + mm + ":" + ss;
+                }
+                document.getElementById("digitalTime").textContent = timeStr;
+                document.getElementById("digitalDate").textContent = p.year + "년 " + p.month + "월 " + p.day + "일";
+
+                var wdBadge = document.getElementById("weekdayBadge");
+                wdBadge.textContent = WEEKDAY_NAMES[p.weekday];
+                wdBadge.className = "weekday-badge";
+                if (p.weekday === 6) wdBadge.classList.add("sat");
+                if (p.weekday === 0) wdBadge.classList.add("sun");
+
+                checkScheduledAlarms(p);
+            }
+
+            // 달력 렌더링
+            function renderCalendar() {
+                var p = getCityNowParts(state.cityKey);
+                var year = state.viewYear || p.year;
+                var month = state.viewMonth || p.month;
+
+                document.getElementById("calMonthTitle").textContent = year + "년 " + month + "월";
+
+                var todayBtn = document.getElementById("calTodayBtn");
+                if (year !== p.year || month !== p.month) {
+                    todayBtn.classList.add("visible");
+                } else {
+                    todayBtn.classList.remove("visible");
+                }
+
+                // 요일 헤더
+                var wdEl = document.getElementById("calWeekdays");
+                var labels = state.startSun ? WEEKDAY_SHORT_SUN : WEEKDAY_SHORT_MON;
+                var wdHtml = "";
+                for (var i = 0; i < 7; i++) {
+                    var cls = "cal-weekday";
+                    if (labels[i] === "토") cls += " sat";
+                    if (labels[i] === "일") cls += " sun";
+                    wdHtml += '<div class="' + cls + '">' + labels[i] + "</div>";
+                }
+                wdEl.innerHTML = wdHtml;
+
+                // 날짜 그리드 계산
+                var firstDay = new Date(year, month - 1, 1).getDay();
+                var startOffset = state.startSun ? firstDay : (firstDay === 0 ? 6 : firstDay - 1);
+                var daysInMonth = new Date(year, month, 0).getDate();
+                var prevMonthDays = new Date(year, month - 1, 0).getDate();
+
+                var totalCells = Math.ceil((startOffset + daysInMonth) / 7) * 7;
+                if (totalCells < 35) totalCells = 35;
+
+                var daysHtml = "";
+                for (var cell = 0; cell < totalCells; cell++) {
+                    var dayNum = 0;
+                    var isOther = false;
+                    var cellYear = year;
+                    var cellMonth = month;
+
+                    if (cell < startOffset) {
+                        dayNum = prevMonthDays - startOffset + cell + 1;
+                        isOther = true;
+                        cellMonth = month - 1;
+                        if (cellMonth < 1) { cellMonth = 12; cellYear--; }
+                    } else if (cell >= startOffset + daysInMonth) {
+                        dayNum = cell - (startOffset + daysInMonth) + 1;
+                        isOther = true;
+                        cellMonth = month + 1;
+                        if (cellMonth > 12) { cellMonth = 1; cellYear++; }
+                    } else {
+                        dayNum = cell - startOffset + 1;
+                    }
+
+                    var actualDow = new Date(cellYear, cellMonth - 1, dayNum).getDay();
+                    var isToday = (!isOther && year === p.year && month === p.month && dayNum === p.day);
+
+                    var dCls = "cal-day";
+                    if (isOther) dCls += " other-month";
+                    if (actualDow === 6) dCls += " sat";
+                    if (actualDow === 0) dCls += " sun";
+                    if (isToday) dCls += " today";
+
+                    daysHtml += '<div class="' + dCls + '">' + dayNum + "</div>";
+                }
+                document.getElementById("calDays").innerHTML = daysHtml;
+            }
+
+            // 날씨 코드 변환
+            function getWeatherInfo(code) {
+                if (code === 0) return { icon: "☀️", text: "맑음" };
+                if (code === 1 || code === 2) return { icon: "🌤️", text: "대체로 맑음" };
+                if (code === 3) return { icon: "☁️", text: "흐림" };
+                if (code === 45 || code === 48) return { icon: "🌫️", text: "안개" };
+                if (code >= 51 && code <= 67) return { icon: "🌦️", text: "비" };
+                if (code >= 71 && code <= 77) return { icon: "❄️", text: "눈" };
+                if (code >= 80 && code <= 82) return { icon: "🌧️", text: "소나기" };
+                if (code >= 95) return { icon: "⛈️", text: "뇌우" };
+                return { icon: "⛅", text: "구름 조금" };
+            }
+
+            function formatTemp(valF) {
+                if (valF === null || valF === undefined || isNaN(valF)) return "--°";
+                if (state.tempUnit === "C") {
+                    return Math.round((valF - 32) * 5 / 9) + "°C";
+                }
+                return Math.round(valF) + "°F";
+            }
+
+            function renderWeatherFromCache() {
+                var data = state.weatherCache;
+                var city = CITIES[state.cityKey];
+                document.getElementById("weatherCityName").textContent = "📍 " + city.name;
+
+                if (!data || !data.current || !data.daily) {
+                    document.getElementById("weatherTempNow").textContent = "--°" + state.tempUnit;
+                    document.getElementById("weatherDesc").textContent = "날씨 정보 대기 중";
+                    return;
+                }
+
+                var curInfo = getWeatherInfo(data.current.weather_code);
+                document.getElementById("weatherTempNow").textContent = curInfo.icon + " " + formatTemp(data.current.temperature_2m);
+                document.getElementById("weatherDesc").textContent = curInfo.text;
+
+                var grid = document.getElementById("weatherForecastGrid");
+                var times = data.daily.time || [];
+                var maxs = data.daily.temperature_2m_max || [];
+                var mins = data.daily.temperature_2m_min || [];
+                var codes = data.daily.weather_code || [];
+
+                var html = "";
+                for (var i = 0; i < Math.min(7, times.length); i++) {
+                    var parts = times[i].split("-");
+                    var dObj = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
+                    var dow = dObj.getDay();
+                    var dayLabel = i === 0 ? "오늘(" + WEEKDAY_SHORT_SUN[dow] + ")" : WEEKDAY_SHORT_SUN[dow] + "요일";
+                    var dCls = "fc-day";
+                    if (dow === 6) dCls += " sat";
+                    if (dow === 0) dCls += " sun";
+                    var wInfo = getWeatherInfo(codes[i]);
+
+                    html += '<div class="forecast-card' + (i === 0 ? " today-card" : "") + '">' +
+                        '<div class="' + dCls + '">' + dayLabel + "</div>" +
+                        '<div class="fc-icon">' + wInfo.icon + "</div>" +
+                        '<div class="fc-temps"><span class="fc-max">' + formatTemp(maxs[i]) + '</span> / <span class="fc-min">' + formatTemp(mins[i]) + "</span></div>" +
+                        "</div>";
+                }
+                grid.innerHTML = html;
+            }
+
+            function fetchCityWeather() {
+                var city = CITIES[state.cityKey];
+                document.getElementById("weatherCityName").textContent = "📍 " + city.name;
+                document.getElementById("weatherDesc").textContent = "불러오는 중...";
+
+                var url = "https://api.open-meteo.com/v1/forecast?latitude=" + city.lat +
+                    "&longitude=" + city.lon +
+                    "&current=temperature_2m,weather_code" +
+                    "&daily=weather_code,temperature_2m_max,temperature_2m_min" +
+                    "&temperature_unit=fahrenheit&timezone=" + encodeURIComponent(city.tz);
+
+                fetch(url)
+                    .then(function (res) { return res.json(); })
+                    .then(function (json) {
+                        state.weatherCache = json;
+                        renderWeatherFromCache();
+                    })
+                    .catch(function () {
+                        document.getElementById("weatherDesc").textContent = "오프라인 상태 (날씨 연결 대기)";
+                    });
+            }
+
+            // Web Audio API 5가지 기본 알람음 (큰 소리 증폭) + 외부 오디오 파일 지원
+            var audioCtx = null;
+            var customSounds = {};
+            var ringingRepeatInterval = null;
+            var activeAudioObj = null;
+
+            function ensureAudioCtx() {
+                if (!audioCtx) {
+                    var Ctx = window.AudioContext || window.webkitAudioContext;
+                    if (Ctx) audioCtx = new Ctx();
+                }
+                if (audioCtx && audioCtx.state === "suspended") {
+                    audioCtx.resume();
+                }
+            }
+
+            function playTone(freq, startTime, duration, type) {
+                ensureAudioCtx();
+                if (!audioCtx) return;
+
+                var compressor = audioCtx.createDynamicsCompressor();
+                compressor.threshold.setValueAtTime(-12, startTime);
+                compressor.knee.setValueAtTime(10, startTime);
+                compressor.ratio.setValueAtTime(8, startTime);
+                compressor.attack.setValueAtTime(0.005, startTime);
+                compressor.release.setValueAtTime(0.15, startTime);
+                compressor.connect(audioCtx.destination);
+
+                var masterGain = audioCtx.createGain();
+                masterGain.gain.setValueAtTime(0.001, startTime);
+                masterGain.gain.exponentialRampToValueAtTime(0.95, startTime + 0.02);
+                masterGain.gain.setValueAtTime(0.90, startTime + Math.max(0.03, duration - 0.04));
+                masterGain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
+                masterGain.connect(compressor);
+
+                var osc1 = audioCtx.createOscillator();
+                osc1.type = type || "triangle";
+                osc1.frequency.setValueAtTime(freq, startTime);
+                osc1.connect(masterGain);
+                osc1.start(startTime);
+                osc1.stop(startTime + duration + 0.02);
+
+                var osc2 = audioCtx.createOscillator();
+                var subGain = audioCtx.createGain();
+                osc2.type = "sine";
+                osc2.frequency.setValueAtTime(freq * 2, startTime);
+                subGain.gain.setValueAtTime(0.35, startTime);
+                osc2.connect(subGain);
+                subGain.connect(masterGain);
+                osc2.start(startTime);
+                osc2.stop(startTime + duration + 0.02);
+            }
+
+            function playSoundById(soundId) {
+                if (customSounds[soundId]) {
+                    try {
+                        if (activeAudioObj) {
+                            activeAudioObj.pause();
+                            activeAudioObj = null;
+                        }
+                        var audio = new Audio(customSounds[soundId].dataUrl);
+                        audio.volume = 1.0;
+                        activeAudioObj = audio;
+                        audio.play();
+                        return;
+                    } catch (e) {}
+                }
+                ensureAudioCtx();
+                if (!audioCtx) return;
+                var now = audioCtx.currentTime;
+                if (soundId === "chime") {
+                    playTone(523.25, now, 0.45, "triangle");
+                    playTone(659.25, now + 0.22, 0.55, "triangle");
+                    playTone(783.99, now + 0.44, 0.75, "triangle");
+                } else if (soundId === "melody") {
+                    playTone(523.25, now, 0.18, "sawtooth");
+                    playTone(659.25, now + 0.18, 0.18, "sawtooth");
+                    playTone(783.99, now + 0.36, 0.18, "sawtooth");
+                    playTone(1046.5, now + 0.54, 0.45, "triangle");
+                } else if (soundId === "dingdong") {
+                    playTone(659.25, now, 0.45, "triangle");
+                    playTone(523.25, now + 0.38, 0.75, "triangle");
+                } else if (soundId === "morning") {
+                    playTone(392.00, now, 0.2, "triangle");
+                    playTone(523.25, now + 0.2, 0.2, "triangle");
+                    playTone(659.25, now + 0.4, 0.25, "triangle");
+                    playTone(523.25, now + 0.65, 0.2, "triangle");
+                    playTone(783.99, now + 0.85, 0.55, "triangle");
+                } else {
+                    playTone(880, now, 0.20, "square");
+                    playTone(880, now + 0.26, 0.20, "square");
+                    playTone(880, now + 0.52, 0.28, "square");
+                }
+            }
+
+            function startRingingLoop(soundId) {
+                stopRingingLoop();
+                playSoundById(soundId);
+                ringingRepeatInterval = setInterval(function () {
+                    playSoundById(soundId);
+                }, 1800);
+            }
+
+            function stopRingingLoop() {
+                if (ringingRepeatInterval) {
+                    clearInterval(ringingRepeatInterval);
+                    ringingRepeatInterval = null;
+                }
+                if (activeAudioObj) {
+                    try {
+                        activeAudioObj.pause();
+                        activeAudioObj.currentTime = 0;
+                    } catch (e) {}
+                    activeAudioObj = null;
+                }
+            }
+
+            // 2. 집중 타임 타이머 로직
+            var PRESETS = [
+                { sec: 30, label: "30", unit: "sec", ratio: 0.04 },
+                { sec: 60, label: "1", unit: "min", ratio: 0.06 },
+                { sec: 300, label: "5", unit: "min", ratio: 5 / 60 },
+                { sec: 600, label: "10", unit: "min", ratio: 10 / 60 },
+                { sec: 900, label: "15", unit: "min", ratio: 15 / 60 },
+                { sec: 1200, label: "20", unit: "min", ratio: 20 / 60 },
+                { sec: 1500, label: "25", unit: "min", ratio: 25 / 60 },
+                { sec: 1800, label: "30", unit: "min", ratio: 30 / 60 },
+                { sec: 2100, label: "35", unit: "min", ratio: 35 / 60 },
+                { sec: 2400, label: "40", unit: "min", ratio: 40 / 60 },
+                { sec: 2700, label: "45", unit: "min", ratio: 45 / 60 },
+                { sec: 3000, label: "50", unit: "min", ratio: 50 / 60 },
+                { sec: 3300, label: "55", unit: "min", ratio: 55 / 60 },
+                { sec: 3600, label: "60", unit: "min", ratio: 1 }
+            ];
+
+            var timer = {
+                totalSec: 300,
+                remainSec: 300,
+                label: "5 min",
+                running: false,
+                intervalId: null,
+                soundEnabled: true,
+                selectedSound: "beep"
+            };
+
+            function describeWedgePath(cx, cy, r, fraction) {
+                if (fraction <= 0) return "";
+                if (fraction >= 0.999) {
+                    return "M " + cx + " " + (cy - r) +
+                        " A " + r + " " + r + " 0 1 0 " + cx + " " + (cy + r) +
+                        " A " + r + " " + r + " 0 1 0 " + cx + " " + (cy - r) + " Z";
+                }
+                var angleRad = fraction * 2 * Math.PI;
+                var endX = cx - r * Math.sin(angleRad);
+                var endY = cy - r * Math.cos(angleRad);
+                var largeArc = fraction > 0.5 ? 1 : 0;
+                return "M " + cx + " " + cy + " L " + cx + " " + (cy - r) +
+                    " A " + r + " " + r + " 0 " + largeArc + " 0 " + endX.toFixed(2) + " " + endY.toFixed(2) + " Z";
+            }
+
+            function renderPresetButtons() {
+                var grid = document.getElementById("presetGrid");
+                var html = "";
+                for (var i = 0; i < PRESETS.length; i++) {
+                    var pr = PRESETS[i];
+                    var wedgeAngle = pr.ratio * 2 * Math.PI;
+                    var wx = 32 + 24 * Math.sin(wedgeAngle);
+                    var wy = 32 - 24 * Math.cos(wedgeAngle);
+                    var large = pr.ratio > 0.5 ? 1 : 0;
+                    var wedgeSvg = pr.ratio >= 1
+                        ? '<circle cx="32" cy="32" r="24" fill="#dbeafe" />'
+                        : '<path d="M 32 32 L 32 8 A 24 24 0 ' + large + ' 1 ' + wx.toFixed(1) + ' ' + wy.toFixed(1) + ' Z" fill="#dbeafe" />';
+
+                    html += '<button type="button" class="preset-btn' + (pr.sec === 300 ? " active" : "") + '" data-sec="' + pr.sec + '" data-label="' + pr.label + ' ' + pr.unit + '">' +
+                        '<svg width="54" height="54" viewBox="0 0 64 64">' +
+                        wedgeSvg +
+                        '<circle cx="32" cy="32" r="25" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="2.5 2.5" />' +
+                        '<text x="32" y="31" text-anchor="middle" font-size="14" font-weight="900" fill="#2563eb">' + pr.label + '</text>' +
+                        '<text x="32" y="43" text-anchor="middle" font-size="10" font-weight="800" fill="#334155">' + pr.unit + '</text>' +
+                        '</svg></button>';
+                }
+                grid.innerHTML = html;
+            }
+
+            function buildVisualTimerDial() {
+                var g = document.getElementById("timerDialMarks");
+                if (!g) return;
+                var html = "";
+                for (var m = 0; m < 60; m++) {
+                    var deg = -m * 6;
+                    var isFive = m % 5 === 0;
+                    html += '<line x1="100" y1="' + (isFive ? 12 : 14) + '" x2="100" y2="' + (isFive ? 20 : 18) + '" stroke="#1e293b" stroke-width="' + (isFive ? 2 : 1) + '" transform="rotate(' + deg + ' 100 100)" />';
+                    if (isFive) {
+                        var rad = (m * 6) * Math.PI / 180;
+                        var tx = 100 - 70 * Math.sin(rad);
+                        var ty = 100 - 70 * Math.cos(rad) + 4;
+                        html += '<text x="' + tx.toFixed(1) + '" y="' + ty.toFixed(1) + '" text-anchor="middle" font-size="11" font-weight="900" fill="#0f172a">' + m + '</text>';
+                    }
+                }
+                g.innerHTML = html;
+            }
+
+            function updateTimerUI() {
+                var elapsed = Math.max(0, timer.totalSec - timer.remainSec);
+                var pct = timer.totalSec > 0 ? Math.min(100, Math.round((elapsed / timer.totalSec) * 100)) : 0;
+                var isDone = timer.totalSec > 0 && timer.remainSec === 0;
+
+                document.getElementById("progressTargetLabel").textContent = timer.label;
+                var pctLabel = document.getElementById("progressPctLabel");
+                var fill = document.getElementById("progressFill");
+
+                if (isDone) {
+                    pctLabel.textContent = "작업완료 100%";
+                    pctLabel.classList.add("done");
+                    fill.classList.add("done");
+                } else {
+                    pctLabel.textContent = "작업중 " + pct + "%";
+                    pctLabel.classList.remove("done");
+                    fill.classList.remove("done");
+                }
+                fill.style.width = pct + "%";
+
+                var hrs = Math.floor(timer.remainSec / 3600);
+                var mins = Math.floor((timer.remainSec % 3600) / 60);
+                var secs = timer.remainSec % 60;
+                var timeFormatted = hrs > 0
+                    ? String(hrs).padStart(2, "0") + ":" + String(mins).padStart(2, "0") + ":" + String(secs).padStart(2, "0")
+                    : String(mins).padStart(2, "0") + ":" + String(secs).padStart(2, "0");
+
+                document.getElementById("remainingTimeBanner").textContent = "남은 시간 " + timeFormatted + " (" + pct + "%)";
+
+                var remainFraction = Math.min(1, timer.remainSec / 3600);
+                document.getElementById("timerRedWedge").setAttribute("d", describeWedgePath(100, 100, 86, remainFraction));
+            }
+
+            function startTimer(totalSeconds, customLabel) {
+                if (timer.intervalId) {
+                    clearInterval(timer.intervalId);
+                    timer.intervalId = null;
+                }
+                if (typeof totalSeconds === "number" && totalSeconds > 0) {
+                    timer.totalSec = totalSeconds;
+                    timer.remainSec = totalSeconds;
+                    timer.label = customLabel || Math.round(totalSeconds / 60) + " min";
+                }
+                if (timer.remainSec <= 0) {
+                    timer.remainSec = timer.totalSec;
+                }
+                timer.running = true;
+                document.getElementById("timerPauseBtn").textContent = "정지";
+                updateTimerUI();
+
+                timer.intervalId = setInterval(function () {
+                    if (!timer.running) return;
+                    if (timer.remainSec > 0) {
+                        timer.remainSec--;
+                        updateTimerUI();
+                        if (timer.remainSec === 0) {
+                            clearInterval(timer.intervalId);
+                            timer.intervalId = null;
+                            timer.running = false;
+                            if (timer.soundEnabled) {
+                                startRingingLoop(timer.selectedSound);
+                            }
+                            showRingingBanner("⏰ 타이머(" + timer.label + ")가 완료되었습니다!");
+                        }
+                    }
+                }, 1000);
+            }
+
+            // 3. 알람음 저장 및 불러오기 (localStorage)
+            function appendCustomOptionToSelects(id, name) {
+                var tSel = document.getElementById("timerSoundSelect");
+                var aSel = document.getElementById("alarmSoundSelect");
+                if (tSel && !tSel.querySelector('option[value="' + id + '"]')) {
+                    var opt1 = document.createElement("option");
+                    opt1.value = id;
+                    opt1.textContent = "🎵 " + name;
+                    tSel.appendChild(opt1);
+                }
+                if (aSel && !aSel.querySelector('option[value="' + id + '"]')) {
+                    var opt2 = document.createElement("option");
+                    opt2.value = id;
+                    opt2.textContent = "🎵 " + name;
+                    aSel.appendChild(opt2);
+                }
+            }
+
+            function loadSoundPrefs() {
+                try {
+                    var savedCustom = localStorage.getItem("widget_custom_sounds");
+                    if (savedCustom) {
+                        customSounds = JSON.parse(savedCustom);
+                        Object.keys(customSounds).forEach(function (id) {
+                            appendCustomOptionToSelects(id, customSounds[id].name);
+                        });
+                    }
+                    var savedPref = localStorage.getItem("widget_sound_pref");
+                    if (savedPref) {
+                        var pref = JSON.parse(savedPref);
+                        timer.soundEnabled = pref.enabled !== false;
+                        timer.selectedSound = pref.soundId || "beep";
+                        document.getElementById("timerSoundSelect").value = timer.selectedSound;
+                        updateSoundToggleUI();
+                    }
+                    var savedDefaultAlarmSound = localStorage.getItem("widget_default_alarm_sound");
+                    if (savedDefaultAlarmSound) {
+                        var aSel = document.getElementById("alarmSoundSelect");
+                        if (aSel && aSel.querySelector('option[value="' + savedDefaultAlarmSound + '"]')) {
+                            aSel.value = savedDefaultAlarmSound;
+                        }
+                    }
+                } catch (e) {}
+            }
+
+            function updateSoundToggleUI() {
+                var btn = document.getElementById("soundCheckToggle");
+                var lbl = document.getElementById("soundCheckLabel");
+                if (timer.soundEnabled) {
+                    btn.classList.remove("unchecked");
+                    lbl.textContent = "🔔 종료 알림음 선택됨";
+                } else {
+                    btn.classList.add("unchecked");
+                    lbl.textContent = "🔕 종료 알림음 취소됨";
+                }
+            }
+
+            function saveSoundPrefs() {
+                try {
+                    localStorage.setItem("widget_sound_pref", JSON.stringify({
+                        enabled: timer.soundEnabled,
+                        soundId: timer.selectedSound
+                    }));
+                    localStorage.setItem("widget_custom_sounds", JSON.stringify(customSounds));
+                } catch (e) {}
+            }
+
+            // 4. 날짜·시간(AM/PM) 알람 저장 및 관리
+            var scheduledAlarms = [];
+            var lastTriggeredMinuteKey = "";
+            var audioAddTarget = "timer";
+
+            function formatAlarmAmPmText(hour24, minute) {
+                var ampm = hour24 < 12 ? "AM" : "PM";
+                var h12 = hour24 % 12;
+                if (h12 === 0) h12 = 12;
+                return ampm + " " + String(h12).padStart(2, "0") + ":" + String(minute).padStart(2, "0");
+            }
+
+            function loadAlarms() {
+                try {
+                    var raw = localStorage.getItem("widget_scheduled_alarms");
+                    if (raw) scheduledAlarms = JSON.parse(raw);
+                } catch (e) {}
+                renderAlarmList();
+            }
+
+            function saveAlarmsToStorage() {
+                try {
+                    localStorage.setItem("widget_scheduled_alarms", JSON.stringify(scheduledAlarms));
+                } catch (e) {}
+            }
+
+            function renderAlarmList() {
+                var listEl = document.getElementById("alarmList");
+                if (!scheduledAlarms.length) {
+                    listEl.innerHTML = '<div style="text-align:center; color:#64748b; font-size:14px; font-weight:700; padding:12px;">저장된 알람이 없습니다. 위에서 날짜와 AM/PM 시간을 선택 후 [알람 저장]을 눌러주세요.</div>';
+                    return;
+                }
+                var html = "";
+                for (var i = 0; i < scheduledAlarms.length; i++) {
+                    var al = scheduledAlarms[i];
+                    var displayTime = formatAlarmAmPmText(al.hour, al.minute);
+                    var dateText = al.everyday ? "매일 반복" : al.date;
+                    html += '<div class="alarm-item">' +
+                        '<div class="alarm-item-info">' +
+                        '<div class="alarm-item-time">' + displayTime + ' <span style="font-size:14px; color:#059669;">(' + dateText + ')</span></div>' +
+                        '<div class="alarm-item-meta">' + (al.label || "알람") + '</div>' +
+                        '</div>' +
+                        '<div class="alarm-item-actions">' +
+                        '<button type="button" class="alarm-toggle-btn ' + (al.enabled ? "on" : "off") + '" data-action="toggle" data-id="' + al.id + '">' + (al.enabled ? "켜짐" : "꺼짐") + '</button>' +
+                        '<button type="button" class="alarm-del-btn" data-action="delete" data-id="' + al.id + '">삭제</button>' +
+                        '</div></div>';
+                }
+                listEl.innerHTML = html;
+            }
+
+            function checkScheduledAlarms(cityParts) {
+                var curDate = cityParts.year + "-" + String(cityParts.month).padStart(2, "0") + "-" + String(cityParts.day).padStart(2, "0");
+                var minKey = state.cityKey + "_" + curDate + "_" + cityParts.hour + ":" + cityParts.minute;
+                if (cityParts.second !== 0 || lastTriggeredMinuteKey === minKey) return;
+
+                for (var i = 0; i < scheduledAlarms.length; i++) {
+                    var al = scheduledAlarms[i];
+                    if (!al.enabled) continue;
+                    var dateMatch = al.everyday || al.date === curDate;
+                    if (dateMatch && al.hour === cityParts.hour && al.minute === cityParts.minute) {
+                        lastTriggeredMinuteKey = minKey;
+                        startRingingLoop(al.sound || "melody");
+                        showRingingBanner("⏰ [" + formatAlarmAmPmText(al.hour, al.minute) + "] " + (al.label || "예약된 알람 시간입니다!"));
+                        break;
+                    }
+                }
+            }
+
+            function showRingingBanner(msg) {
+                var banner = document.getElementById("ringingBanner");
+                document.getElementById("ringingText").textContent = msg;
+                banner.classList.add("active");
+            }
+
+            // 이벤트 바인딩 초기화
+            function init() {
+                buildAnalogTicks();
+                buildVisualTimerDial();
+                renderPresetButtons();
+                loadSoundPrefs();
+                loadAlarms();
+
+                // 기본 알람 날짜를 LA 오늘 날짜로 세팅
+                var initP = getCityNowParts(state.cityKey);
+                document.getElementById("alarmDateInput").value =
+                    initP.year + "-" + String(initP.month).padStart(2, "0") + "-" + String(initP.day).padStart(2, "0");
+
+                // 도시 선택 버튼
+                document.getElementById("cityButtons").addEventListener("click", function (e) {
+                    var btn = e.target.closest(".city-btn");
+                    if (!btn) return;
+                    var key = btn.getAttribute("data-city");
+                    if (!CITIES[key]) return;
+                    state.cityKey = key;
+                    var btns = document.querySelectorAll(".city-btn");
+                    for (var i = 0; i < btns.length; i++) btns[i].classList.remove("active");
+                    btn.classList.add("active");
+                    document.getElementById("cityTimezoneBadge").textContent = CITIES[key].badge;
+
+                    var cp = getCityNowParts(key);
+                    state.viewYear = cp.year;
+                    state.viewMonth = cp.month;
+                    renderCalendar();
+                    updateClock();
+                    fetchCityWeather();
+                });
+
+                // 달력 이전/다음/오늘
+                document.getElementById("prevMonthBtn").addEventListener("click", function () {
+                    state.viewMonth--;
+                    if (state.viewMonth < 1) { state.viewMonth = 12; state.viewYear--; }
+                    renderCalendar();
+                });
+                document.getElementById("nextMonthBtn").addEventListener("click", function () {
+                    state.viewMonth++;
+                    if (state.viewMonth > 12) { state.viewMonth = 1; state.viewYear++; }
+                    renderCalendar();
+                });
+                document.getElementById("calTodayBtn").addEventListener("click", function () {
+                    var cp = getCityNowParts(state.cityKey);
+                    state.viewYear = cp.year;
+                    state.viewMonth = cp.month;
+                    renderCalendar();
+                });
+
+                // 설정 팝오버
+                var settingsBtn = document.getElementById("settingsBtn");
+                var settingsPopover = document.getElementById("settingsPopover");
+                settingsBtn.addEventListener("click", function (e) {
+                    e.stopPropagation();
+                    settingsPopover.classList.toggle("open");
+                });
+                document.addEventListener("click", function (e) {
+                    if (!settingsPopover.contains(e.target) && e.target !== settingsBtn) {
+                        settingsPopover.classList.remove("open");
+                    }
+                });
+
+                settingsPopover.addEventListener("click", function (e) {
+                    var opt = e.target.closest(".setting-opt");
+                    if (!opt) return;
+                    var key = opt.getAttribute("data-setting");
+                    var val = opt.getAttribute("data-val");
+                    var siblings = opt.parentElement.querySelectorAll(".setting-opt");
+                    for (var i = 0; i < siblings.length; i++) siblings[i].classList.remove("active");
+                    opt.classList.add("active");
+
+                    if (key === "hour24") state.hour24 = (val === "true");
+                    if (key === "startSun") { state.startSun = (val === "true"); renderCalendar(); }
+                    if (key === "fontSize") {
+                        state.fontSize = val;
+                        var card = document.getElementById("widgetCard");
+                        card.classList.remove("size-sm", "size-lg");
+                        if (val === "sm") card.classList.add("size-sm");
+                        if (val === "lg") card.classList.add("size-lg");
+                    }
+                    if (key === "tempUnit") { state.tempUnit = val; renderWeatherFromCache(); }
+                    updateClock();
+                });
+
+                // 날씨 새로고침
+                document.getElementById("weatherRefreshBtn").addEventListener("click", fetchCityWeather);
+
+                // 1 타이머 / 2 알람 탭 전환
+                var tabTimerBtn = document.getElementById("tabTimerBtn");
+                var tabAlarmBtn = document.getElementById("tabAlarmBtn");
+                var panelTimer = document.getElementById("panelTimer");
+                var panelAlarm = document.getElementById("panelAlarm");
+
+                tabTimerBtn.addEventListener("click", function () {
+                    tabTimerBtn.classList.add("active");
+                    tabAlarmBtn.classList.remove("active");
+                    panelTimer.classList.add("active");
+                    panelAlarm.classList.remove("active");
+                });
+
+                tabAlarmBtn.addEventListener("click", function () {
+                    tabAlarmBtn.classList.add("active");
+                    tabTimerBtn.classList.remove("active");
+                    panelAlarm.classList.add("active");
+                    panelTimer.classList.remove("active");
+                });
+
+                // 프리셋 원형 버튼 클릭 시 즉시 시작
+                document.getElementById("presetGrid").addEventListener("click", function (e) {
+                    var btn = e.target.closest(".preset-btn");
+                    if (!btn) return;
+                    var all = document.querySelectorAll(".preset-btn");
+                    for (var i = 0; i < all.length; i++) all[i].classList.remove("active");
+                    btn.classList.add("active");
+
+                    var sec = parseInt(btn.getAttribute("data-sec"), 10);
+                    var label = btn.getAttribute("data-label");
+                    document.getElementById("inputHours").value = Math.floor(sec / 3600);
+                    document.getElementById("inputMinutes").value = Math.floor((sec % 3600) / 60);
+                    startTimer(sec, label);
+                });
+
+                // 큰 시작 버튼
+                document.getElementById("timerStartBtn").addEventListener("click", function () {
+                    var h = parseInt(document.getElementById("inputHours").value, 10) || 0;
+                    var m = parseInt(document.getElementById("inputMinutes").value, 10) || 0;
+                    var total = h * 3600 + m * 60;
+                    if (total <= 0) total = 60;
+                    var lbl = h > 0 ? (h + "시간 " + m + "분") : (m + " min");
+                    startTimer(total, lbl);
+                });
+
+                // 정지 / 계속 버튼
+                document.getElementById("timerPauseBtn").addEventListener("click", function () {
+                    if (timer.remainSec <= 0) return;
+                    if (timer.running) {
+                        timer.running = false;
+                        this.textContent = "계속";
+                    } else {
+                        startTimer();
+                    }
+                });
+
+                // 새로시작 버튼
+                document.getElementById("timerResetBtn").addEventListener("click", function () {
+                    if (timer.intervalId) {
+                        clearInterval(timer.intervalId);
+                        timer.intervalId = null;
+                    }
+                    timer.running = false;
+                    timer.remainSec = timer.totalSec;
+                    document.getElementById("timerPauseBtn").textContent = "정지";
+                    updateTimerUI();
+                });
+
+                // 종료 알림음 체크 선택/취소 토글
+                document.getElementById("soundCheckToggle").addEventListener("click", function () {
+                    timer.soundEnabled = !timer.soundEnabled;
+                    updateSoundToggleUI();
+                    saveSoundPrefs();
+                });
+
+                document.getElementById("timerSoundSelect").addEventListener("change", function () {
+                    timer.selectedSound = this.value;
+                    saveSoundPrefs();
+                });
+
+                // 타이머 선택한 소리 듣기
+                document.getElementById("previewSoundBtn").addEventListener("click", function () {
+                    playSoundById(document.getElementById("timerSoundSelect").value);
+                });
+
+                // 알람 선택한 소리 듣기
+                document.getElementById("alarmPreviewSoundBtn").addEventListener("click", function () {
+                    playSoundById(document.getElementById("alarmSoundSelect").value);
+                });
+
+                // 외부 소리 추가 버튼 (타이머 / 알람 공용)
+                document.getElementById("addSoundBtn").addEventListener("click", function () {
+                    audioAddTarget = "timer";
+                    document.getElementById("customAudioInput").click();
+                });
+
+                document.getElementById("alarmAddSoundBtn").addEventListener("click", function () {
+                    audioAddTarget = "alarm";
+                    document.getElementById("customAudioInput").click();
+                });
+
+                document.getElementById("customAudioInput").addEventListener("change", function (e) {
+                    var file = e.target.files && e.target.files[0];
+                    if (!file) return;
+                    var reader = new FileReader();
+                    reader.onload = function (ev) {
+                        var id = "custom_" + Date.now();
+                        customSounds[id] = { name: file.name, dataUrl: ev.target.result };
+                        appendCustomOptionToSelects(id, file.name);
+
+                        if (audioAddTarget === "alarm") {
+                            document.getElementById("alarmSoundSelect").value = id;
+                        } else {
+                            document.getElementById("timerSoundSelect").value = id;
+                            timer.selectedSound = id;
+                        }
+                        saveSoundPrefs();
+                    };
+                    reader.readAsDataURL(file);
+                    e.target.value = "";
+                });
+
+                document.getElementById("saveSoundBtn").addEventListener("click", function () {
+                    timer.selectedSound = document.getElementById("timerSoundSelect").value;
+                    saveSoundPrefs();
+                    var orig = this.textContent;
+                    this.textContent = "✓ 저장됨!";
+                    var self = this;
+                    setTimeout(function () { self.textContent = orig; }, 1500);
+                });
+
+                // 기본 알람음 저장 버튼
+                document.getElementById("saveDefaultAlarmSoundBtn").addEventListener("click", function () {
+                    var selectedAlarmSound = document.getElementById("alarmSoundSelect").value;
+                    try {
+                        localStorage.setItem("widget_default_alarm_sound", selectedAlarmSound);
+                        localStorage.setItem("widget_custom_sounds", JSON.stringify(customSounds));
+                    } catch (e) {}
+                    var orig = this.textContent;
+                    this.textContent = "✓ 기본 알람음 저장됨!";
+                    var self = this;
+                    setTimeout(function () { self.textContent = orig; }, 1600);
+                });
+
+                // 알람 저장 버튼 (AM/PM -> 24시간 변환 저장)
+                document.getElementById("saveAlarmBtn").addEventListener("click", function () {
+                    var dateVal = document.getElementById("alarmDateInput").value;
+                    var ampmVal = document.getElementById("alarmAmPmSelect").value;
+                    var h12 = parseInt(document.getElementById("alarmHourInput").value, 10) || 12;
+                    h12 = Math.max(1, Math.min(12, h12));
+                    var hour24 = (h12 % 12) + (ampmVal === "PM" ? 12 : 0);
+
+                    var minVal = parseInt(document.getElementById("alarmMinInput").value, 10) || 0;
+                    minVal = Math.max(0, Math.min(59, minVal));
+                    var labelVal = document.getElementById("alarmLabelInput").value.trim();
+                    var soundVal = document.getElementById("alarmSoundSelect").value;
+                    var everydayVal = document.getElementById("alarmEverydayCheck").checked;
+
+                    scheduledAlarms.push({
+                        id: String(Date.now()),
+                        date: dateVal,
+                        hour: hour24,
+                        minute: minVal,
+                        label: labelVal || "알람",
+                        sound: soundVal,
+                        everyday: everydayVal,
+                        enabled: true
+                    });
+                    saveAlarmsToStorage();
+                    renderAlarmList();
+
+                    var toast = document.getElementById("alarmSavedToast");
+                    toast.classList.add("show");
+                    setTimeout(function () { toast.classList.remove("show"); }, 2200);
+                });
+
+                // 알람 목록 켜기/끄기/삭제
+                document.getElementById("alarmList").addEventListener("click", function (e) {
+                    var btn = e.target.closest("button");
+                    if (!btn) return;
+                    var action = btn.getAttribute("data-action");
+                    var id = btn.getAttribute("data-id");
+                    if (action === "toggle") {
+                        for (var i = 0; i < scheduledAlarms.length; i++) {
+                            if (scheduledAlarms[i].id === id) {
+                                scheduledAlarms[i].enabled = !scheduledAlarms[i].enabled;
+                                break;
+                            }
+                        }
+                    } else if (action === "delete") {
+                        scheduledAlarms = scheduledAlarms.filter(function (a) { return a.id !== id; });
+                    }
+                    saveAlarmsToStorage();
+                    renderAlarmList();
+                });
+
+                // 알람 배너 끄기
+                document.getElementById("ringingStopBtn").addEventListener("click", function () {
+                    stopRingingLoop();
+                    document.getElementById("ringingBanner").classList.remove("active");
+                });
+
+                updateTimerUI();
+                updateClock();
+                fetchCityWeather();
+                setInterval(updateClock, 1000);
+            }
+
+            if (document.readyState === "loading") {
+                document.addEventListener("DOMContentLoaded", init);
+            } else {
+                init();
+            }
+        })();
+    </script>
+</body>
+</html>
